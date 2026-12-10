@@ -1,0 +1,36 @@
+flowchart LR
+  UI[React dashboard<br/>Vite + Leaflet]
+  API[Express API<br/>REST + SSE]
+  BUS[Agent event bus]
+  DB[(Supabase<br/>PostgreSQL)]
+  WEATHER[Weather Monitor]
+  FLEET[Fleet Tracker]
+  SUPPLY[Supply Inventory]
+  ROUTE[Route Planner]
+  ORDER[Order Coordinator]
+  COMMANDER[Commander]
+  OPEN[Open-Meteo]
+  OSRM[OSRM]
+  GEMINI[Gemini<br/>optional]
+
+  UI <-->|REST via Vite proxy<br/>EventSource / SSE| API
+  API <-->|commands and domain events| BUS
+  BUS <-->|events| WEATHER
+  BUS <-->|events| FLEET
+  BUS <-->|events| SUPPLY
+  BUS <-->|events| ROUTE
+  BUS <-->|events| ORDER
+  BUS <-->|events| COMMANDER
+
+  WEATHER <--> DB
+  FLEET <--> DB
+  SUPPLY <--> DB
+  ROUTE <--> DB
+  ORDER <--> DB
+  COMMANDER <--> DB
+
+  WEATHER -->|forecasts| OPEN
+  ROUTE -->|route alternatives| OSRM
+  COMMANDER -. prioritization and explanation .-> GEMINI
+  ROUTE -. explanation .-> GEMINI
+  ORDER -. dispatch summary .-> GEMINI

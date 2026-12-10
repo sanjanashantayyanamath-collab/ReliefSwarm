@@ -1,0 +1,52 @@
+sequenceDiagram
+  actor Operator
+  participant UI as React dashboard
+  participant API as Express API
+  participant DB as Supabase
+  participant Bus as Agent event bus
+  participant Commander
+  participant Supply as Supply Inventory
+  participant Route as Route Planner
+  participant Order as Order Coordinator
+  participant OSRM
+
+  Operator->>UI: Click Run Demo
+  UI->>API: POST /api/relief-requests (Varthur, critical)
+  API->>DB: Save request
+  API->>Bus: relief_request_created
+  Bus->>Commander: Process pending requests
+  Commander->>Supply: Allocate requested items
+  Supply->>DB: Read suppliers and inventory
+  Supply-->>Commander: SupplyPlan (allocations and shortfall)
+  Commander->>Order: Match idle vehicles and plan shipments
+  Commander->>Route: Plan each candidate route
+  Route->>OSRM: Request route alternatives
+  OSRM-->>Route: Route geometries and durations
+  Route-->>Commander: Validated safe RoutePlan
+  Commander->>Order: Dispatch planned shipments
+  Order->>DB: Activate orders, vehicles, and request
+  Order-->>UI: Live order and vehicle events over SSE
+
+  Operator->>UI: Click Simulate Flood (Run Demo does this automatically)
+  UI->>API: POST /api/simulate/flood
+  API->>DB: Upsert Z_SIM1 on an active route and log as weather
+  API->>Bus: risk_zone_changed (simulated weather risk)
+  Bus->>Commander: Check affected active routes
+  Commander->>Order: Re-plan affected order
+  Order->>Route: Find a safe replacement route
+  Route->>OSRM: Request waypoint detour candidates
+  OSRM-->>Route: Candidate route geometries
+  Route-->>Order: Fastest safe replacement route
+  Order->>DB: Save replacement route
+  Order-->>UI: order_updated and agent_log over SSE
+  UI-->>Operator: Flash route and show reroute toast
+
+  Operator->>UI: Click Reset Demo
+  UI->>API: POST /api/simulate/reset
+  API->>DB: Delete demo orders, requests, and Z_SIM1
+  API->>DB: Restore seeded inventory and vehicle positions/statuses
+  API->>API: Clear route cache and reset active dispatch state
+  API->>Bus: vehicle_updated and state_reset events
+  API-->>UI: SSE state_reset
+  UI->>API: GET /api/state
+  API-->>UI: Restored snapshot (agent_logs retained)

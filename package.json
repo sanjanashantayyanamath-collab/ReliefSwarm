@@ -1,0 +1,23 @@
+{
+  "name": "reliefswarm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch server/index.js",
+    "start": "node server/index.js",
+    "test": "node --test",
+    "dev:client": "npm --prefix client run dev -- --host 127.0.0.1",
+    "dev:all": "concurrently -k -n api,client -c cyan,green \"npm run dev\" \"npm run dev:client\""
+  },
+  "dependencies": {
+    "@google/genai": "^3.9.0",
+    "@supabase/supabase-js": "^2.57.0",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
